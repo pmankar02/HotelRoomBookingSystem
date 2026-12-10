@@ -2,7 +2,7 @@
 
 | Tool | Version / Plan | Purpose | Tasks Assisted |
 | :--- | :--- | :--- | :--- |
-| Antigravity (Google DeepMind) | Gemini (Hydrogen) | Full-stack architecture, code generation, testing, and documentation | Project scaffolding, EF Core Fluent API & services, Razor views, Bootstrap 5 styling, xUnit tests, README & Interview Guide |
+| GPT (Google DeepMind) | Gemini (Hydrogen) | Full-stack architecture, code generation, testing, and documentation | Project scaffolding, EF Core Fluent API & services, Razor views, Bootstrap 5 styling, xUnit tests, README & Interview Guide |
 
 ## Useful Prompts Used
 
