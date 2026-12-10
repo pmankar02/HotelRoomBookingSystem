@@ -1,0 +1,43 @@
+@model IReadOnlyList<AdminGuestViewModel>
+@{
+    ViewData["Title"] = "Registered Guests";
+}
+
+<div class="kpi-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Registered On</th>
+                    <th>Total Bookings</th>
+                    <th>Completed-Stay Spend</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">No registered guests yet.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var g in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@g.FullName</td>
+                            <td>@g.Email</td>
+                            <td>@(string.IsNullOrWhiteSpace(g.PhoneNumber) ? "—" : g.PhoneNumber)</td>
+                            <td>@g.CreatedAt.ToString("dd MMM yyyy")</td>
+                            <td><span class="badge bg-dark">@g.TotalBookings</span></td>
+                            <td class="fw-semibold">@CurrencyHelper.FormatInr(g.TotalCompletedSpend)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

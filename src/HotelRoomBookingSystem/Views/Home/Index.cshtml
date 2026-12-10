@@ -1,0 +1,197 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Welcome";
+    var todayStr = DateHelper.GetHotelToday().ToString("yyyy-MM-dd");
+}
+
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="hero-badge mb-3">Boutique Luxury &bull; Pay at Hotel</span>
+                <h1 class="display-4 fw-bold text-white mt-2 mb-3">
+                    Refined Comfort &amp; Effortless Stays at @AppConstants.HotelName
+                </h1>
+                <p class="lead text-white-50 mb-4" style="max-width: 640px;">
+                    Discover thoughtfully crafted rooms and suites with real-time date availability, instant confirmation, and flexible Pay-at-Hotel convenience.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="Rooms" asp-action="Index" class="btn btn-gold btn-lg px-4">
+                        <i class="bi bi-compass me-2"></i>Explore All Rooms
+                    </a>
+                    <a asp-controller="Home" asp-action="About" class="btn btn-outline-light btn-lg px-4">
+                        Our Story
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="search-floating-card p-4 p-lg-4">
+        <form asp-controller="Rooms" asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-6 col-lg-3">
+                <label class="form-label fw-semibold small text-uppercase text-muted">Check-in Date</label>
+                <input type="date" name="CheckInDate" min="@todayStr"
+                       value="@Model.Search.CheckInDate?.ToString("yyyy-MM-dd")"
+                       class="form-control form-control-lg" required />
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <label class="form-label fw-semibold small text-uppercase text-muted">Check-out Date</label>
+                <input type="date" name="CheckOutDate" min="@todayStr"
+                       value="@Model.Search.CheckOutDate?.ToString("yyyy-MM-dd")"
+                       class="form-control form-control-lg" required />
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <label class="form-label fw-semibold small text-uppercase text-muted">Guests</label>
+                <select name="NumberOfGuests" class="form-select form-select-lg">
+                    @for (int g = 1; g <= 6; g++)
+                    {
+                        <option value="@g" selected="@(Model.Search.NumberOfGuests == g)">@g Guest@(g > 1 ? "s" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <label class="form-label fw-semibold small text-uppercase text-muted">Room Type</label>
+                <select name="RoomTypeId" class="form-select form-select-lg">
+                    <option value="">All Types</option>
+                    @foreach (var rt in Model.RoomTypes)
+                    {
+                        <option value="@rt.Id">@rt.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4 col-lg-2 d-grid">
+                <button type="submit" class="btn btn-navy btn-lg">
+                    <i class="bi bi-search me-1"></i>Search
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="container py-5 mt-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
+        <div>
+            <h2 class="section-heading mb-2">Featured Rooms &amp; Suites</h2>
+            <div class="gold-divider mb-2"></div>
+            <p class="text-muted mb-0">Handpicked accommodations designed for rest, productivity, and celebration.</p>
+        </div>
+        <a asp-controller="Rooms" asp-action="Index" class="btn btn-outline-dark mt-3 mt-md-0">
+            View All Rooms <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var room in Model.FeaturedRooms)
+        {
+            <div class="col-md-6 col-lg-3">
+                <div class="hotel-card h-100 d-flex flex-column">
+                    <img src="@room.ImageUrl" alt="@room.Name" class="room-card-img" />
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-warning text-dark">@room.RoomType?.Name</span>
+                            <small class="text-muted"><i class="bi bi-people me-1"></i>Up to @room.MaxOccupancy</small>
+                        </div>
+                        <h5 class="fw-bold mt-1 mb-2">@room.Name</h5>
+                        <p class="text-muted small flex-grow-1">@room.Description</p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top mt-2">
+                            <div>
+                                <span class="price-tag">@CurrencyHelper.FormatInr(room.PricePerNight)</span>
+                                <small class="text-muted d-block">per night</small>
+                            </div>
+                            <a asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id" class="btn btn-sm btn-navy">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="bg-white py-5 border-top border-bottom">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-heading">Signature Hotel Amenities</h2>
+            <div class="gold-divider mx-auto my-2"></div>
+            <p class="text-muted">Everything you need for an effortless stay.</p>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-6 col-md-3">
+                <div class="p-4 rounded-3 bg-light h-100">
+                    <i class="bi bi-wifi fs-1 text-warning mb-3 d-block"></i>
+                    <h6 class="fw-bold">High-Speed Wi-Fi</h6>
+                    <p class="small text-muted mb-0">Complimentary fiber connectivity across all rooms and lounges.</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-4 rounded-3 bg-light h-100">
+                    <i class="bi bi-cup-hot fs-1 text-warning mb-3 d-block"></i>
+                    <h6 class="fw-bold">Artisan Dining</h6>
+                    <p class="small text-muted mb-0">24/7 in-room dining and curated regional breakfast spreads.</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-4 rounded-3 bg-light h-100">
+                    <i class="bi bi-shield-check fs-1 text-warning mb-3 d-block"></i>
+                    <h6 class="fw-bold">Pay at Hotel</h6>
+                    <p class="small text-muted mb-0">Reserve now with zero advance card charges and pay upon arrival.</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-4 rounded-3 bg-light h-100">
+                    <i class="bi bi-clock-history fs-1 text-warning mb-3 d-block"></i>
+                    <h6 class="fw-bold">24/7 Concierge</h6>
+                    <p class="small text-muted mb-0">Dedicated front-desk staff for airport transfers and local experiences.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-6">
+            <h2 class="section-heading mb-3">Why Choose @AppConstants.HotelName?</h2>
+            <div class="gold-divider mb-3"></div>
+            <p class="text-muted">We combine boutique warmth with transparent pricing and instant online room availability.</p>
+            <ul class="list-unstyled d-grid gap-3 mt-4">
+                <li class="d-flex gap-3">
+                    <i class="bi bi-check-circle-fill text-warning fs-5"></i>
+                    <div>
+                        <strong>Live Date-Range Availability</strong>
+                        <p class="small text-muted mb-0">Every search checks real-time reservations so you never face double-booking surprises.</p>
+                    </div>
+                </li>
+                <li class="d-flex gap-3">
+                    <i class="bi bi-check-circle-fill text-warning fs-5"></i>
+                    <div>
+                        <strong>Locked-In Booking Rates</strong>
+                        <p class="small text-muted mb-0">Your confirmed nightly rate is guaranteed from the moment you book.</p>
+                    </div>
+                </li>
+                <li class="d-flex gap-3">
+                    <i class="bi bi-check-circle-fill text-warning fs-5"></i>
+                    <div>
+                        <strong>Hassle-Free Cancellations</strong>
+                        <p class="small text-muted mb-0">Cancel eligible confirmed reservations online anytime before your check-in date.</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+        <div class="col-lg-6">
+            <div class="p-5 rounded-4 text-white" style="background: linear-gradient(135deg, #0b192c, #1d3557);">
+                <span class="badge bg-warning text-dark mb-3">Ready for Your Stay?</span>
+                <h3 class="text-white mb-3">Book Your Room in Under 60 Seconds</h3>
+                <p class="text-white-50 mb-4">Browse our Standard, Deluxe, Executive, and Suite collections or contact our desk for tailored group stays.</p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="Rooms" asp-action="Index" class="btn btn-gold px-4">Check Availability</a>
+                    <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light px-4">Contact Concierge</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

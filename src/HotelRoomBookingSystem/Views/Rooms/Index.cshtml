@@ -1,0 +1,152 @@
+@model RoomSearchViewModel
+@{
+    ViewData["Title"] = "Rooms & Suites";
+    var todayStr = DateHelper.GetHotelToday().ToString("yyyy-MM-dd");
+}
+
+<section class="bg-dark text-white py-4" style="background: var(--navy-900) !important;">
+    <div class="container">
+        <h1 class="h2 text-white mb-1">Rooms &amp; Suites</h1>
+        <p class="text-white-50 mb-0 small">Search real-time availability by check-in &amp; check-out dates, capacity, and price.</p>
+    </div>
+</section>
+
+<section class="container py-4">
+    <div class="hotel-card p-3 p-lg-4 mb-4">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-6 col-md-4 col-lg-2">
+                <label class="form-label small fw-semibold">Check-in</label>
+                <input type="date" name="CheckInDate" min="@todayStr"
+                       value="@Model.CheckInDate?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label class="form-label small fw-semibold">Check-out</label>
+                <input type="date" name="CheckOutDate" min="@todayStr"
+                       value="@Model.CheckOutDate?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label class="form-label small fw-semibold">Guests</label>
+                <select name="NumberOfGuests" class="form-select">
+                    @for (int g = 1; g <= 6; g++)
+                    {
+                        <option value="@g" selected="@(Model.NumberOfGuests == g)">@g Guest@(g > 1 ? "s" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label class="form-label small fw-semibold">Room Type</label>
+                <select name="RoomTypeId" class="form-select">
+                    <option value="">All Types</option>
+                    @foreach (var rt in Model.RoomTypes)
+                    {
+                        <option value="@rt.Id" selected="@(Model.RoomTypeId == rt.Id)">@rt.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-1">
+                <label class="form-label small fw-semibold">Min ₹</label>
+                <input type="number" name="MinPrice" min="0" step="100" value="@Model.MinPrice" class="form-control" placeholder="0" />
+            </div>
+            <div class="col-6 col-md-4 col-lg-1">
+                <label class="form-label small fw-semibold">Max ₹</label>
+                <input type="number" name="MaxPrice" min="0" step="100" value="@Model.MaxPrice" class="form-control" placeholder="Any" />
+            </div>
+            <div class="col-6 col-md-6 col-lg-1">
+                <label class="form-label small fw-semibold">Sort</label>
+                <select name="SortBy" class="form-select">
+                    <option value="price_asc" selected="@(Model.SortBy == "price_asc")">₹ Low-High</option>
+                    <option value="price_desc" selected="@(Model.SortBy == "price_desc")">₹ High-Low</option>
+                    <option value="capacity_desc" selected="@(Model.SortBy == "capacity_desc")">Capacity</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-6 col-lg-1 d-grid">
+                <button type="submit" class="btn btn-navy"><i class="bi bi-funnel me-1"></i>Filter</button>
+            </div>
+        </form>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ValidationError))
+    {
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle me-2"></i>@Model.ValidationError
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <p class="text-muted mb-0">
+            Showing <strong>@Model.Rooms.Count</strong> available room(s)
+            @if (Model.HasDateFilter)
+            {
+                <span>for <strong>@Model.CheckInDate?.ToString("dd MMM yyyy")</strong> – <strong>@Model.CheckOutDate?.ToString("dd MMM yyyy")</strong></span>
+            }
+        </p>
+        @if (Model.HasDateFilter || Model.RoomTypeId.HasValue || Model.MinPrice.HasValue || Model.MaxPrice.HasValue)
+        {
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+        }
+    </div>
+
+    @if (!Model.Rooms.Any())
+    {
+        <div class="hotel-card p-5 text-center">
+            <i class="bi bi-door-closed fs-1 text-muted mb-3 d-block"></i>
+            <h4>No Rooms Match Your Criteria</h4>
+            <p class="text-muted mb-3">Try adjusting your check-in/check-out dates, guest count, or price range.</p>
+            <a asp-action="Index" class="btn btn-gold">Reset Search</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var room in Model.Rooms)
+            {
+                var amenities = room.Amenities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                <div class="col-md-6 col-lg-4">
+                    <div class="hotel-card h-100 d-flex flex-column">
+                        <div class="position-relative">
+                            <img src="@room.ImageUrl" alt="@room.Name" class="room-card-img" />
+                            <span class="badge bg-dark position-absolute top-0 end-0 m-3">Room @room.RoomNumber</span>
+                        </div>
+                        <div class="p-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-warning text-dark">@room.RoomType?.Name</span>
+                                <span class="small text-muted"><i class="bi bi-people-fill me-1"></i>Max @room.MaxOccupancy Guests</span>
+                            </div>
+                            <h5 class="fw-bold mb-2">@room.Name</h5>
+                            <p class="text-muted small mb-3">@room.Description</p>
+
+                            <div class="mb-3 flex-grow-1">
+                                @foreach (var a in amenities.Take(4))
+                                {
+                                    <span class="amenity-chip">@a</span>
+                                }
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                                <div>
+                                    <span class="price-tag">@CurrencyHelper.FormatInr(room.PricePerNight)</span>
+                                    <small class="text-muted d-block">per night</small>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a asp-action="Details"
+                                       asp-route-id="@room.Id"
+                                       asp-route-checkInDate="@Model.CheckInDate?.ToString("yyyy-MM-dd")"
+                                       asp-route-checkOutDate="@Model.CheckOutDate?.ToString("yyyy-MM-dd")"
+                                       asp-route-numberOfGuests="@Model.NumberOfGuests"
+                                       class="btn btn-sm btn-outline-dark">Details</a>
+                                    <a asp-controller="Bookings"
+                                       asp-action="Create"
+                                       asp-route-roomId="@room.Id"
+                                       asp-route-checkInDate="@Model.CheckInDate?.ToString("yyyy-MM-dd")"
+                                       asp-route-checkOutDate="@Model.CheckOutDate?.ToString("yyyy-MM-dd")"
+                                       asp-route-numberOfGuests="@Model.NumberOfGuests"
+                                       class="btn btn-sm btn-gold">Book Now</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

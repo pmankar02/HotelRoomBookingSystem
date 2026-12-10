@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+wwwroot/images/rooms/room-*.jpg
+wwwroot/images/rooms/room-*.png
+wwwroot/images/rooms/room-*.webp
+appsettings.Development.json

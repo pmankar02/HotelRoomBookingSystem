@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Executive Hotel Room">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a1626"/>
+      <stop offset="100%" stop-color="#193252"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b88d35"/>
+      <stop offset="100%" stop-color="#f2dc9b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#bg)"/>
+  <rect x="520" y="65" width="210" height="165" rx="6" fill="#132944" stroke="#c9a24d" stroke-width="2"/>
+  <rect x="70" y="220" width="430" height="220" rx="12" fill="#faf7f0"/>
+  <rect x="70" y="190" width="430" height="55" rx="8" fill="#c9a24d"/>
+  <rect x="105" y="225" width="160" height="56" rx="8" fill="#ffffff"/>
+  <rect x="305" y="225" width="160" height="56" rx="8" fill="#ffffff"/>
+  <rect x="70" y="315" width="430" height="125" rx="8" fill="#e5dec9"/>
+  <rect x="70" y="345" width="430" height="24" fill="url(#gold)"/>
+  <rect x="540" y="295" width="190" height="16" rx="3" fill="#c9a24d"/>
+  <rect x="555" y="311" width="14" height="129" fill="#2a4365"/>
+  <rect x="700" y="311" width="14" height="129" fill="#2a4365"/>
+  <rect x="605" y="255" width="65" height="40" rx="4" fill="#1e3a5f" stroke="#e8cf88" stroke-width="2"/>
+  <text x="400" y="490" text-anchor="middle" fill="#e8cf88" font-family="Georgia, serif" font-size="20" letter-spacing="3">EXECUTIVE CLUB</text>
+</svg>

@@ -1,0 +1,131 @@
+@model RoomDetailsViewModel
+@{
+    ViewData["Title"] = Model.Room.Name;
+    var todayStr = DateHelper.GetHotelToday().ToString("yyyy-MM-dd");
+    var amenities = Model.Room.Amenities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var nights = Math.Max(0, (Model.CheckOutDate.Date - Model.CheckInDate.Date).Days);
+}
+
+<section class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Rooms" asp-action="Index">Rooms</a></li>
+            <li class="breadcrumb-item active">@Model.Room.Name</li>
+        </ol>
+    </nav>
+
+    <div class="row g-5">
+        <div class="col-lg-7">
+            <div class="hotel-card overflow-hidden mb-4">
+                <img src="@Model.Room.ImageUrl" alt="@Model.Room.Name" class="w-100" style="max-height: 440px; object-fit: cover;" />
+            </div>
+
+            <div class="hotel-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <span class="badge bg-warning text-dark me-2">@Model.Room.RoomType?.Name</span>
+                        <span class="badge bg-secondary">Room @Model.Room.RoomNumber</span>
+                    </div>
+                    <span class="text-muted"><i class="bi bi-people-fill me-1"></i>Max Occupancy: @Model.Room.MaxOccupancy Guests</span>
+                </div>
+                <h1 class="h2 section-heading mb-3">@Model.Room.Name</h1>
+                <p class="text-muted mb-4">@Model.Room.Description</p>
+
+                <h5 class="fw-bold mb-3">Room Amenities</h5>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var item in amenities)
+                    {
+                        <span class="amenity-chip"><i class="bi bi-check2 text-success me-1"></i>@item</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="hotel-card p-4 sticky-top" style="top: 90px;">
+                <div class="d-flex justify-content-between align-items-baseline border-bottom pb-3 mb-3">
+                    <div>
+                        <span class="h3 fw-bold text-navy mb-0">@CurrencyHelper.FormatInr(Model.Room.PricePerNight)</span>
+                        <span class="text-muted">/ night</span>
+                    </div>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Pay at Hotel</span>
+                </div>
+
+                <form asp-action="Details" method="get" class="row g-3 mb-3">
+                    <input type="hidden" name="id" value="@Model.Room.Id" />
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Check-in Date</label>
+                        <input type="date" name="checkInDate" min="@todayStr"
+                               value="@Model.CheckInDate.ToString("yyyy-MM-dd")" class="form-control" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Check-out Date</label>
+                        <input type="date" name="checkOutDate" min="@todayStr"
+                               value="@Model.CheckOutDate.ToString("yyyy-MM-dd")" class="form-control" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Guests</label>
+                        <select name="numberOfGuests" class="form-select">
+                            @for (int g = 1; g <= Model.Room.MaxOccupancy; g++)
+                            {
+                                <option value="@g" selected="@(Model.NumberOfGuests == g)">@g Guest@(g > 1 ? "s" : "")</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 d-grid">
+                        <button type="submit" class="btn btn-outline-dark">
+                            <i class="bi bi-calendar-check me-1"></i>Check Availability
+                        </button>
+                    </div>
+                </form>
+
+                @if (Model.IsAvailableForSelectedDates.HasValue)
+                {
+                    <div class="alert @(Model.IsAvailableForSelectedDates.Value ? "alert-success" : "alert-danger") py-2 small">
+                        <i class="bi @(Model.IsAvailableForSelectedDates.Value ? "bi-check-circle-fill" : "bi-x-circle-fill") me-1"></i>
+                        @Model.AvailabilityMessage
+                    </div>
+                }
+
+                @if (nights > 0)
+                {
+                    <div class="bg-light rounded-3 p-3 mb-3 small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>@CurrencyHelper.FormatInr(Model.Room.PricePerNight) &times; @nights night(s)</span>
+                            <strong>@CurrencyHelper.FormatInr(Model.Room.PricePerNight * nights)</strong>
+                        </div>
+                        <div class="d-flex justify-content-between text-muted">
+                            <span>Taxes &amp; Resort Fee</span>
+                            <span>Included</span>
+                        </div>
+                        <hr class="my-2" />
+                        <div class="d-flex justify-content-between fs-6 fw-bold">
+                            <span>Total (Pay at Hotel)</span>
+                            <span>@CurrencyHelper.FormatInr(Model.Room.PricePerNight * nights)</span>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.IsAvailableForSelectedDates == true)
+                {
+                    <a asp-controller="Bookings"
+                       asp-action="Create"
+                       asp-route-roomId="@Model.Room.Id"
+                       asp-route-checkInDate="@Model.CheckInDate.ToString("yyyy-MM-dd")"
+                       asp-route-checkOutDate="@Model.CheckOutDate.ToString("yyyy-MM-dd")"
+                       asp-route-numberOfGuests="@Model.NumberOfGuests"
+                       class="btn btn-gold btn-lg w-100">
+                        <i class="bi bi-lock-fill me-1"></i>Book Now
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-secondary btn-lg w-100" disabled>
+                        Unavailable for Selected Dates
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</section>

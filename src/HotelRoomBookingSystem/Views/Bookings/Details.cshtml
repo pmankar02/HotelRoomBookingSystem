@@ -1,0 +1,82 @@
+@model Booking
+@{
+    ViewData["Title"] = "Booking Details";
+    DateTime hotelToday = ViewBag.HotelToday ?? DateHelper.GetHotelToday();
+    var canCancel = (Model.BookingStatus == BookingStatus.Confirmed || Model.BookingStatus == BookingStatus.Pending)
+        && Model.CheckInDate.Date > hotelToday;
+}
+
+<section class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <a asp-action="MyBookings" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to My Bookings
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-dark no-print">
+                    <i class="bi bi-printer me-1"></i>Print
+                </button>
+            </div>
+
+            <div class="hotel-card p-4 p-lg-5">
+                <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+                    <div>
+                        <small class="text-muted text-uppercase">Booking Reference</small>
+                        <h2 class="h4 fw-bold mb-0">@Model.BookingReference</h2>
+                    </div>
+                    <span class="badge bg-dark fs-6">@Model.BookingStatus</span>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Room</small>
+                        <strong>@Model.Room?.Name (Room @Model.Room?.RoomNumber)</strong>
+                        <div class="small text-muted">@Model.Room?.RoomType?.Name</div>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Guest</small>
+                        <strong>@Model.User?.FullName</strong>
+                        <div class="small text-muted">@Model.User?.Email</div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Check-in Date</small>
+                        <strong>@Model.CheckInDate.ToString("ddd, dd MMM yyyy")</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Check-out Date</small>
+                        <strong>@Model.CheckOutDate.ToString("ddd, dd MMM yyyy")</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Guests &amp; Nights</small>
+                        <strong>@Model.NumberOfGuests Guest(s) &bull; @Model.NumberOfNights Night(s)</strong>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.SpecialRequests))
+                    {
+                        <div class="col-12">
+                            <small class="text-muted d-block">Special Requests</small>
+                            <p class="mb-0">@Model.SpecialRequests</p>
+                        </div>
+                    }
+                </div>
+
+                <div class="bg-light rounded-3 p-3 d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <strong>Total Amount (Pay at Hotel)</strong>
+                        <div class="small text-muted">Locked Rate: @CurrencyHelper.FormatInr(Model.PricePerNight) / night</div>
+                    </div>
+                    <span class="h4 fw-bold text-navy mb-0">@CurrencyHelper.FormatInr(Model.TotalAmount)</span>
+                </div>
+
+                @if (canCancel)
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger">
+                            <i class="bi bi-x-circle me-1"></i>Cancel This Booking
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</section>

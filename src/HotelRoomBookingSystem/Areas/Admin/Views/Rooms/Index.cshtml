@@ -1,0 +1,114 @@
+@model AdminRoomListViewModel
+@{
+    ViewData["Title"] = "Manage Rooms";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add New Room</a>
+    <a asp-action="RoomTypes" class="btn btn-outline-dark"><i class="bi bi-tags me-1"></i>Manage Room Types</a>
+</div>
+
+<div class="kpi-card mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Search Room # or Name</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="e.g. 101 or Suite" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Room Type</label>
+            <select name="roomTypeId" class="form-select">
+                <option value="">All Types</option>
+                @foreach (var rt in Model.RoomTypes)
+                {
+                    <option value="@rt.Id" selected="@(Model.RoomTypeId == rt.Id)">@rt.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                @foreach (RoomStatus s in Enum.GetValues(typeof(RoomStatus)))
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-dark">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="kpi-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Room</th>
+                    <th>Type</th>
+                    <th>Price / Night</th>
+                    <th>Capacity</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rooms)
+                {
+                    var badgeClass = r.Status switch
+                    {
+                        RoomStatus.Active => "bg-success",
+                        RoomStatus.Maintenance => "bg-warning text-dark",
+                        _ => "bg-secondary"
+                    };
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="@r.ImageUrl" alt="@r.Name" class="rounded" style="width: 56px; height: 42px; object-fit: cover;" />
+                                <div>
+                                    <div class="fw-bold">@r.RoomNumber &ndash; @r.Name</div>
+                                    <small class="text-muted text-truncate d-inline-block" style="max-width: 240px;">@r.Amenities</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>@r.RoomType?.Name</td>
+                        <td class="fw-semibold">@CurrencyHelper.FormatInr(r.PricePerNight)</td>
+                        <td>@r.MaxOccupancy Guests</td>
+                        <td><span class="badge @badgeClass">@r.Status</span></td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-outline-secondary">View</a>
+                                <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-outline-primary">Edit</a>
+                            </div>
+                            @if (r.Status != RoomStatus.Active)
+                            {
+                                <form asp-action="SetStatus" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <input type="hidden" name="status" value="@RoomStatus.Active" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="SetStatus" method="post" class="d-inline" onsubmit="return confirm('Set room @r.RoomNumber to Maintenance?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <input type="hidden" name="status" value="@RoomStatus.Maintenance" />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Maintenance</button>
+                                </form>
+                                <form asp-action="SetStatus" method="post" class="d-inline" onsubmit="return confirm('Deactivate room @r.RoomNumber?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <input type="hidden" name="status" value="@RoomStatus.Inactive" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,193 @@
+@model DashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Total Rooms</small>
+            <h3 class="fw-bold mb-0">@Model.TotalRooms</h3>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Active Rooms</small>
+            <h3 class="fw-bold text-success mb-0">@Model.ActiveRooms</h3>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Maintenance</small>
+            <h3 class="fw-bold text-warning mb-0">@Model.MaintenanceRooms</h3>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Available Today</small>
+            <h3 class="fw-bold text-primary mb-0">@Model.AvailableRoomsToday</h3>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Occupied Today</small>
+            <h3 class="fw-bold text-dark mb-0">@Model.OccupiedRoomsToday</h3>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Occupancy Rate</small>
+            <h3 class="fw-bold text-info mb-0">@Model.OccupancyRateToday%</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Total Bookings</small>
+            <h4 class="fw-bold mb-0">@Model.TotalBookings</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Confirmed</small>
+            <h4 class="fw-bold text-success mb-0">@Model.ConfirmedBookings</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Cancelled</small>
+            <h4 class="fw-bold text-danger mb-0">@Model.CancelledBookings</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Today's Check-ins</small>
+            <h4 class="fw-bold text-primary mb-0">@Model.TodaysCheckIns</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Today's Check-outs</small>
+            <h4 class="fw-bold text-secondary mb-0">@Model.TodaysCheckOuts</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <small class="text-muted d-block">Registered Guests</small>
+            <h4 class="fw-bold mb-0">@Model.TotalRegisteredGuests</h4>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="kpi-card border-start border-4 border-success">
+            <small class="text-muted text-uppercase fw-semibold">Completed-Stay Revenue (Checked-Out Bookings)</small>
+            <h2 class="fw-bold text-success mt-1 mb-1">@CurrencyHelper.FormatInr(Model.CompletedStayRevenue)</h2>
+            <small class="text-muted">Calculated from checked-out stays; actual payment is collected at the hotel front desk.</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="kpi-card border-start border-4 border-warning">
+            <small class="text-muted text-uppercase fw-semibold">Projected Pay-at-Hotel Pipeline (Confirmed &amp; In-House)</small>
+            <h2 class="fw-bold text-dark mt-1 mb-1">@CurrencyHelper.FormatInr(Model.ConfirmedUpcomingRevenue)</h2>
+            <small class="text-muted">Estimated revenue from active confirmed and checked-in bookings pending checkout.</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="kpi-card h-100">
+            <h6 class="fw-bold mb-3">Monthly Completed-Stay Revenue (Last 6 Months)</h6>
+            <canvas id="revenueChart" height="110"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="kpi-card h-100">
+            <h6 class="fw-bold mb-3">Bookings by Status</h6>
+            <canvas id="statusChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="kpi-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Recent Bookings</h6>
+        <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" class="btn btn-sm btn-outline-dark">View All</a>
+    </div>
+    @if (!Model.RecentBookings.Any())
+    {
+        <p class="text-muted small mb-0">No bookings recorded yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Reference</th>
+                        <th>Guest</th>
+                        <th>Room</th>
+                        <th>Check-in</th>
+                        <th>Check-out</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.RecentBookings)
+                    {
+                        <tr>
+                            <td><a asp-area="Admin" asp-controller="Bookings" asp-action="Details" asp-route-id="@b.Id" class="fw-semibold text-decoration-none">@b.BookingReference</a></td>
+                            <td>@b.User?.FullName</td>
+                            <td>@b.Room?.RoomNumber - @b.Room?.Name</td>
+                            <td>@b.CheckInDate.ToString("dd MMM yyyy")</td>
+                            <td>@b.CheckOutDate.ToString("dd MMM yyyy")</td>
+                            <td class="fw-semibold">@CurrencyHelper.FormatInr(b.TotalAmount)</td>
+                            <td><span class="badge bg-dark">@b.BookingStatus</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        const revLabels = @Html.Raw(JsonSerializer.Serialize(Model.MonthlyLabels));
+        const revValues = @Html.Raw(JsonSerializer.Serialize(Model.MonthlyRevenue));
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'bar',
+            data: {
+                labels: revLabels,
+                datasets: [{
+                    label: 'Completed-Stay Revenue (INR)',
+                    data: revValues,
+                    backgroundColor: '#c9a24d',
+                    borderRadius: 6
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        const statusLabels = @Html.Raw(JsonSerializer.Serialize(Model.BookingStatusCounts.Keys));
+        const statusValues = @Html.Raw(JsonSerializer.Serialize(Model.BookingStatusCounts.Values));
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusValues,
+                    backgroundColor: ['#f59e0b', '#198754', '#0d6efd', '#6c757d', '#dc3545']
+                }]
+            },
+            options: { responsive: true }
+        });
+    </script>
+}

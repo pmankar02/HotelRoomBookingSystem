@@ -1,0 +1,35 @@
+@model Room
+@{
+    ViewData["Title"] = $"Room {Model.RoomNumber} Details";
+    bool hasHistory = ViewBag.HasBookingHistory ?? false;
+}
+
+<div class="kpi-card" style="max-width: 820px;">
+    <div class="row g-4">
+        <div class="col-md-5">
+            <img src="@Model.ImageUrl" alt="@Model.Name" class="img-fluid rounded border" />
+        </div>
+        <div class="col-md-7">
+            <span class="badge bg-dark mb-2">Room @Model.RoomNumber</span>
+            <span class="badge bg-warning text-dark mb-2">@Model.RoomType?.Name</span>
+            <h3 class="fw-bold">@Model.Name</h3>
+            <p class="text-muted">@Model.Description</p>
+            <dl class="row small mb-3">
+                <dt class="col-5">Price Per Night</dt>
+                <dd class="col-7 fw-bold">@CurrencyHelper.FormatInr(Model.PricePerNight)</dd>
+                <dt class="col-5">Max Occupancy</dt>
+                <dd class="col-7">@Model.MaxOccupancy Guests</dd>
+                <dt class="col-5">Status</dt>
+                <dd class="col-7">@Model.Status</dd>
+                <dt class="col-5">Amenities</dt>
+                <dd class="col-7">@Model.Amenities</dd>
+                <dt class="col-5">Booking History</dt>
+                <dd class="col-7">@(hasHistory ? "Has existing bookings (soft-deactivation enforced)" : "No bookings yet")</dd>
+            </dl>
+            <div class="d-flex gap-2">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">Edit Room</a>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to List</a>
+            </div>
+        </div>
+    </div>
+</div>

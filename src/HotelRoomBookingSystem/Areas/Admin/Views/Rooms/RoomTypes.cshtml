@@ -1,0 +1,55 @@
+@model IReadOnlyList<RoomType>
+@{
+    ViewData["Title"] = "Manage Room Types";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="kpi-card">
+            <h5 class="fw-bold mb-3">Add Room Type</h5>
+            <form asp-action="CreateRoomType" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Name</label>
+                    <input type="text" name="Name" class="form-control" required maxlength="50" placeholder="e.g. Presidential" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea name="Description" rows="3" class="form-control" maxlength="500"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Room Type</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="kpi-card">
+            <h5 class="fw-bold mb-3">Existing Room Types</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var rt in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@rt.Name</td>
+                                <td class="small text-muted">@rt.Description</td>
+                                <td class="text-end">
+                                    <form asp-action="DeleteRoomType" asp-route-id="@rt.Id" method="post" onsubmit="return confirm('Delete room type @rt.Name?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

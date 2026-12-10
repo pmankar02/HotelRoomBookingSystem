@@ -1,0 +1,159 @@
+@model AdminBookingListViewModel
+@{
+    ViewData["Title"] = "Manage Bookings";
+}
+
+<div class="kpi-card mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Search (Ref, Guest, Room)</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="BK-... or Guest or 101" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                @foreach (BookingStatus s in Enum.GetValues(typeof(BookingStatus)))
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">From Check-in</label>
+            <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">To Check-out</label>
+            <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-dark flex-grow-1">Filter</button>
+            <a asp-action="ExportCsv"
+               asp-route-search="@Model.Search"
+               asp-route-status="@Model.Status"
+               asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+               asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-success" title="Export CSV">
+                <i class="bi bi-download me-1"></i>CSV
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="kpi-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Reference</th>
+                    <th>Guest</th>
+                    <th>Room</th>
+                    <th>Dates</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Bookings.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">No bookings found matching the current filters.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Bookings)
+                    {
+                        var badgeClass = b.BookingStatus switch
+                        {
+                            BookingStatus.Confirmed => "bg-success",
+                            BookingStatus.CheckedIn => "bg-primary",
+                            BookingStatus.CheckedOut => "bg-secondary",
+                            BookingStatus.Cancelled => "bg-danger",
+                            _ => "bg-warning text-dark"
+                        };
+                        <tr>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@b.Id" class="fw-bold text-decoration-none">@b.BookingReference</a>
+                            </td>
+                            <td>
+                                <div>@b.User?.FullName</div>
+                                <small class="text-muted">@b.User?.Email</small>
+                            </td>
+                            <td>@b.Room?.RoomNumber &ndash; @b.Room?.Name</td>
+                            <td>
+                                <div>@b.CheckInDate.ToString("dd MMM") &rarr; @b.CheckOutDate.ToString("dd MMM yyyy")</div>
+                                <small class="text-muted">@b.NumberOfNights night(s)</small>
+                            </td>
+                            <td class="fw-bold">@CurrencyHelper.FormatInr(b.TotalAmount)</td>
+                            <td><span class="badge @badgeClass">@b.BookingStatus</span></td>
+                            <td>@b.CreatedAt.ToString("dd MMM yyyy")</td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-dark">View</a>
+                                @if (b.BookingStatus == BookingStatus.Pending)
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@b.Id" />
+                                        <input type="hidden" name="targetStatus" value="@BookingStatus.Confirmed" />
+                                        <button type="submit" class="btn btn-sm btn-success">Confirm</button>
+                                    </form>
+                                }
+                                @if (b.BookingStatus == BookingStatus.Confirmed)
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline" onsubmit="return confirm('Check in guest for @b.BookingReference?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@b.Id" />
+                                        <input type="hidden" name="targetStatus" value="@BookingStatus.CheckedIn" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Check In</button>
+                                    </form>
+                                }
+                                @if (b.BookingStatus == BookingStatus.CheckedIn)
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline" onsubmit="return confirm('Check out guest for @b.BookingReference?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@b.Id" />
+                                        <input type="hidden" name="targetStatus" value="@BookingStatus.CheckedOut" />
+                                        <button type="submit" class="btn btn-sm btn-secondary">Check Out</button>
+                                    </form>
+                                }
+                                @if (b.BookingStatus == BookingStatus.Pending || b.BookingStatus == BookingStatus.Confirmed)
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline" onsubmit="return confirm('Cancel booking @b.BookingReference?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@b.Id" />
+                                        <input type="hidden" name="targetStatus" value="@BookingStatus.Cancelled" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="mt-3" aria-label="Bookings pagination">
+            <ul class="pagination pagination-sm justify-content-end mb-0">
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <li class="page-item @(p == Model.Page ? "active" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@p"
+                           asp-route-search="@Model.Search"
+                           asp-route-status="@Model.Status"
+                           asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">@p</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+</div>

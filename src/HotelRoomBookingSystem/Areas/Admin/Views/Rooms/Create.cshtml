@@ -1,0 +1,72 @@
+@model AdminRoomFormViewModel
+@{
+    ViewData["Title"] = "Add New Room";
+}
+
+<div class="kpi-card" style="max-width: 820px;">
+    <form asp-action="Create" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="RoomNumber" class="form-label fw-semibold"></label>
+                <input asp-for="RoomNumber" class="form-control" placeholder="e.g. 204" />
+                <span asp-validation-for="RoomNumber" class="text-danger small"></span>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="Name" class="form-label fw-semibold"></label>
+                <input asp-for="Name" class="form-control" placeholder="e.g. Deluxe Garden View" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="RoomTypeId" class="form-label fw-semibold"></label>
+                <select asp-for="RoomTypeId" class="form-select">
+                    @foreach (var rt in Model.RoomTypes)
+                    {
+                        <option value="@rt.Id">@rt.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="RoomTypeId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="PricePerNight" class="form-label fw-semibold"></label>
+                <input asp-for="PricePerNight" type="number" step="1" min="1" class="form-control" />
+                <span asp-validation-for="PricePerNight" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="MaxOccupancy" class="form-label fw-semibold"></label>
+                <input asp-for="MaxOccupancy" type="number" min="1" max="20" class="form-control" />
+                <span asp-validation-for="MaxOccupancy" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Status" class="form-label fw-semibold"></label>
+                <select asp-for="Status" asp-items="Html.GetEnumSelectList<RoomStatus>()" class="form-select"></select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ImageFile" class="form-label fw-semibold"></label>
+                <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                <span asp-validation-for="ImageFile" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Amenities" class="form-label fw-semibold"></label>
+                <input asp-for="Amenities" class="form-control" placeholder="Free Wi-Fi, Air Conditioning, Smart TV, Breakfast Included" />
+                <span asp-validation-for="Amenities" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label fw-semibold"></label>
+                <textarea asp-for="Description" rows="3" class="form-control"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Create Room</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,129 @@
+@model BookingCreateViewModel
+@{
+    ViewData["Title"] = "Complete Your Booking";
+    var todayStr = DateHelper.GetHotelToday().ToString("yyyy-MM-dd");
+}
+
+<section class="container py-5">
+    <h1 class="section-heading mb-2">Confirm Your Reservation</h1>
+    <p class="text-muted mb-4">Review your stay details and confirm with our flexible Pay-at-Hotel policy.</p>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="hotel-card p-4">
+                <form asp-action="Create" method="post" id="bookingForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="RoomId" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="CheckInDate" class="form-label fw-semibold"></label>
+                            <input asp-for="CheckInDate" type="date" min="@todayStr" class="form-control" id="checkInInput" />
+                            <span asp-validation-for="CheckInDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CheckOutDate" class="form-label fw-semibold"></label>
+                            <input asp-for="CheckOutDate" type="date" min="@todayStr" class="form-control" id="checkOutInput" />
+                            <span asp-validation-for="CheckOutDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-12">
+                            <label asp-for="NumberOfGuests" class="form-label fw-semibold"></label>
+                            <select asp-for="NumberOfGuests" class="form-select">
+                                @for (int g = 1; g <= Model.MaxOccupancy; g++)
+                                {
+                                    <option value="@g">@g Guest@(g > 1 ? "s" : "")</option>
+                                }
+                            </select>
+                            <span asp-validation-for="NumberOfGuests" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="SpecialRequests" class="form-label fw-semibold"></label>
+                            <textarea asp-for="SpecialRequests" rows="3" class="form-control" placeholder="Early check-in preference, extra pillows, dietary notes..."></textarea>
+                            <span asp-validation-for="SpecialRequests" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-4 d-flex gap-3 align-items-start">
+                        <i class="bi bi-wallet2 fs-4"></i>
+                        <div>
+                            <strong class="d-block">Pay at Hotel Policy</strong>
+                            <small>No online payment is charged now. Settle your bill directly at the front desk upon check-in or check-out.</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 mt-4">
+                        <button type="submit" class="btn btn-gold btn-lg px-4">
+                            <i class="bi bi-check2-circle me-2"></i>Confirm Booking
+                        </button>
+                        <a asp-controller="Rooms" asp-action="Details" asp-route-id="@Model.RoomId" class="btn btn-outline-secondary btn-lg">
+                            Back to Room
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="hotel-card p-4">
+                <div class="d-flex gap-3 align-items-center mb-3 pb-3 border-bottom">
+                    <img src="@Model.ImageUrl" alt="@Model.RoomName" class="rounded" style="width: 96px; height: 72px; object-fit: cover;" />
+                    <div>
+                        <span class="badge bg-warning text-dark mb-1">@Model.RoomTypeName</span>
+                        <h5 class="fw-bold mb-0">@Model.RoomName</h5>
+                        <small class="text-muted">Room @Model.RoomNumber &bull; Max @Model.MaxOccupancy Guests</small>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-uppercase small text-muted mb-3">Price Breakdown</h6>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Rate per night</span>
+                    <strong>@CurrencyHelper.FormatInr(Model.PricePerNight)</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Duration</span>
+                    <strong id="nightsDisplay">@Model.NumberOfNights night(s)</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2 text-muted small">
+                    <span>Payment Method</span>
+                    <span>Pay at Hotel</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between align-items-center fs-5 fw-bold text-navy">
+                    <span>Estimated Total</span>
+                    <span id="totalDisplay">@CurrencyHelper.FormatInr(Model.EstimatedTotal)</span>
+                </div>
+                <p class="small text-muted mt-2 mb-0">* Final amount is calculated and locked on the server upon confirmation.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const rate = @Model.PricePerNight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            const checkInEl = document.getElementById('checkInInput');
+            const checkOutEl = document.getElementById('checkOutInput');
+            const nightsEl = document.getElementById('nightsDisplay');
+            const totalEl = document.getElementById('totalDisplay');
+
+            function updateSummary() {
+                const d1 = new Date(checkInEl.value);
+                const d2 = new Date(checkOutEl.value);
+                if (!isNaN(d1) && !isNaN(d2)) {
+                    const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+                    const nights = Math.max(0, diff);
+                    nightsEl.textContent = nights + ' night(s)';
+                    const total = nights * rate;
+                    totalEl.textContent = '₹' + total.toLocaleString('en-IN');
+                }
+            }
+
+            checkInEl?.addEventListener('change', updateSummary);
+            checkOutEl?.addEventListener('change', updateSummary);
+        })();
+    </script>
+}

@@ -1,0 +1,152 @@
+@model MyBookingsViewModel
+@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<section class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <h1 class="section-heading mb-1">My Bookings</h1>
+            <p class="text-muted mb-0">Manage your upcoming stays, view history, or cancel eligible reservations.</p>
+        </div>
+        <a asp-controller="Rooms" asp-action="Index" class="btn btn-gold mt-3 mt-md-0">
+            <i class="bi bi-plus-circle me-1"></i>Book Another Room
+        </a>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="bookingTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#upcoming" type="button" role="tab">
+                Upcoming (@Model.UpcomingBookings.Count)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#previous" type="button" role="tab">
+                Previous (@Model.PreviousBookings.Count)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#cancelled" type="button" role="tab">
+                Cancelled (@Model.CancelledBookings.Count)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        @foreach (var tab in new[] {
+            new { Id = "upcoming", Active = true, Items = Model.UpcomingBookings, EmptyText = "You have no upcoming bookings." },
+            new { Id = "previous", Active = false, Items = Model.PreviousBookings, EmptyText = "You have no previous stays yet." },
+            new { Id = "cancelled", Active = false, Items = Model.CancelledBookings, EmptyText = "You have no cancelled bookings." }
+        })
+        {
+            <div class="tab-pane fade @(tab.Active ? "show active" : "")" id="@tab.Id" role="tabpanel">
+                @if (!tab.Items.Any())
+                {
+                    <div class="hotel-card p-5 text-center text-muted">
+                        <i class="bi bi-calendar-x fs-1 mb-2 d-block"></i>
+                        <p class="mb-0">@tab.EmptyText</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-4">
+                        @foreach (var b in tab.Items)
+                        {
+                            var canCancel = (b.BookingStatus == BookingStatus.Confirmed || b.BookingStatus == BookingStatus.Pending)
+                                && b.CheckInDate.Date > Model.HotelToday;
+                            var badgeClass = b.BookingStatus switch
+                            {
+                                BookingStatus.Confirmed => "bg-success",
+                                BookingStatus.CheckedIn => "bg-primary",
+                                BookingStatus.CheckedOut => "bg-secondary",
+                                BookingStatus.Cancelled => "bg-danger",
+                                _ => "bg-warning text-dark"
+                            };
+                            <div class="col-md-6">
+                                <div class="hotel-card p-4 h-100 d-flex flex-column">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <span class="small text-muted d-block">Ref: <strong>@b.BookingReference</strong></span>
+                                            <h5 class="fw-bold mb-0">@b.Room?.Name</h5>
+                                            <small class="text-muted">Room @b.Room?.RoomNumber &bull; @b.Room?.RoomType?.Name</small>
+                                        </div>
+                                        <span class="badge @badgeClass">@b.BookingStatus</span>
+                                    </div>
+
+                                    <div class="row g-2 bg-light rounded-3 p-3 my-3 small">
+                                        <div class="col-6">
+                                            <span class="text-muted d-block">Check-in</span>
+                                            <strong>@b.CheckInDate.ToString("dd MMM yyyy")</strong>
+                                        </div>
+                                        <div class="col-6">
+                                            <span class="text-muted d-block">Check-out</span>
+                                            <strong>@b.CheckOutDate.ToString("dd MMM yyyy")</strong>
+                                        </div>
+                                        <div class="col-6">
+                                            <span class="text-muted d-block">Duration</span>
+                                            <strong>@b.NumberOfNights Night(s), @b.NumberOfGuests Guest(s)</strong>
+                                        </div>
+                                        <div class="col-6">
+                                            <span class="text-muted d-block">Total (Pay at Hotel)</span>
+                                            <strong>@CurrencyHelper.FormatInr(b.TotalAmount)</strong>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-auto d-flex justify-content-between align-items-center">
+                                        <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-dark">
+                                            View Details
+                                        </a>
+                                        @if (canCancel)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#cancelModal"
+                                                    data-booking-id="@b.Id"
+                                                    data-booking-ref="@b.BookingReference">
+                                                Cancel Booking
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Cancel Confirmation Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cancel Reservation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to cancel booking <strong id="cancelRefLabel"></strong>? This action cannot be undone.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Booking</button>
+                <form asp-action="Cancel" method="post" id="cancelForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="cancelBookingId" />
+                    <button type="submit" class="btn btn-danger">Yes, Cancel Booking</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('cancelModal')?.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            document.getElementById('cancelBookingId').value = btn.getAttribute('data-booking-id');
+            document.getElementById('cancelRefLabel').textContent = btn.getAttribute('data-booking-ref');
+        });
+    </script>
+}

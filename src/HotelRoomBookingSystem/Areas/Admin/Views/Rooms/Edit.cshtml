@@ -1,0 +1,79 @@
+@model AdminRoomFormViewModel
+@{
+    ViewData["Title"] = $"Edit Room {Model.RoomNumber}";
+}
+
+<div class="kpi-card" style="max-width: 820px;">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ExistingImageUrl" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="RoomNumber" class="form-label fw-semibold"></label>
+                <input asp-for="RoomNumber" class="form-control" />
+                <span asp-validation-for="RoomNumber" class="text-danger small"></span>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="Name" class="form-label fw-semibold"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="RoomTypeId" class="form-label fw-semibold"></label>
+                <select asp-for="RoomTypeId" class="form-select">
+                    @foreach (var rt in Model.RoomTypes)
+                    {
+                        <option value="@rt.Id">@rt.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="PricePerNight" class="form-label fw-semibold"></label>
+                <input asp-for="PricePerNight" type="number" step="1" min="1" class="form-control" />
+                <span asp-validation-for="PricePerNight" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="MaxOccupancy" class="form-label fw-semibold"></label>
+                <input asp-for="MaxOccupancy" type="number" min="1" max="20" class="form-control" />
+                <span asp-validation-for="MaxOccupancy" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Status" class="form-label fw-semibold"></label>
+                <select asp-for="Status" asp-items="Html.GetEnumSelectList<RoomStatus>()" class="form-select"></select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ImageFile" class="form-label fw-semibold"></label>
+                <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                <span asp-validation-for="ImageFile" class="text-danger small"></span>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.ExistingImageUrl))
+            {
+                <div class="col-12">
+                    <small class="text-muted d-block mb-1">Current Image:</small>
+                    <img src="@Model.ExistingImageUrl" alt="Room Preview" class="rounded border" style="height: 90px;" />
+                </div>
+            }
+            <div class="col-12">
+                <label asp-for="Amenities" class="form-label fw-semibold"></label>
+                <input asp-for="Amenities" class="form-control" />
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label fw-semibold"></label>
+                <textarea asp-for="Description" rows="3" class="form-control"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
